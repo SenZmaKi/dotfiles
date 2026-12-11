@@ -179,6 +179,39 @@ def install_plugins(selected, home):
             checkout.rename(dest)
 
 
+def agent_kit_dir(home):
+    kit = MODULES['agents']['kit']
+    return Path(os.environ.get('DOTFILES_AGENT_KIT_DIR') or home / kit['path']).expanduser()
+
+
+def install_agent_kit(home):
+    # The kit is a private repository, so it needs a signed-in gh; a fresh machine
+    # gets it on the next install after `gh auth login`.
+    kit = agent_kit_dir(home)
+    if not kit.exists():
+        if not shutil.which('gh') or subprocess.run(['gh', 'auth', 'status'], capture_output=True).returncode:
+            print('NOTE agent-kit skipped: run gh auth login, then ./setup install')
+            return
+        kit.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='.dotfiles-agent-kit-', dir=kit.parent) as tmp:
+            checkout = Path(tmp) / 'checkout'
+            run('gh', 'repo', 'clone', MODULES['agents']['kit']['repo'], checkout, '--', '--quiet')
+            checkout.rename(kit)
+    elif not (kit / '.git').exists():
+        raise ValueError('Existing non-Git agent-kit directory: ' + str(kit))
+    # Preserve the existing checkout; its own installer links skills and backs up what it replaces.
+    env = dict(os.environ, HOME=str(home))
+    run(kit / 'install.sh', env=env)
+    if not (home / '.agents/skills').exists():
+        if not shutil.which('npx'):
+            print('NOTE third-party skills: install Node, then ' + str(kit / 'install.sh') + ' --restore-vendor')
+            return
+        try:
+            run(kit / 'install.sh', '--restore-vendor', env=env)
+        except subprocess.CalledProcessError:
+            print('NOTE third-party skills failed to install; rerun ' + str(kit / 'install.sh') + ' --restore-vendor')
+
+
 def local_overrides(selected, home):
     examples = {
         '.config/zsh/local.zsh': '# Machine-specific settings; never imported into Git.\n# DOTFILES_TMUX_AUTO_ATTACH=0\n# DOTFILES_FASTFETCH=0\n',
@@ -252,6 +285,15 @@ def doctor(selected, home, state):
         for app in ('Raycast', 'Karabiner-Elements'):
             check(Path('/Applications', app + '.app').exists(), app + ' application')
         print('NOTE grant Karabiner permissions; import Raycast export separately (see README).')
+    if 'agents' in selected:
+        kit = agent_kit_dir(home)
+        check((kit / '.git').exists(), 'agent-kit checkout at ' + str(kit))
+        instructions = home / '.codex/AGENTS.md'
+        check(instructions.is_symlink() and Path(os.readlink(instructions)).is_relative_to(kit),
+              '~/.codex/AGENTS.md linked from agent-kit (rerun ./setup install)')
+        settings = home / '.claude/settings.json'
+        guarded = settings.exists() and str(kit / 'hooks/guard.py') in settings.read_text()
+        check(guarded, 'agent-kit guard hook in ~/.claude/settings.json')
     print('Backups:', state / 'backups')
     return bool(failures)
 
@@ -373,6 +415,8 @@ def main():
     local_overrides(selected, home)
     if not args.configs_only and args.command == 'install':
         install_plugins(selected, home)
+        if 'agents' in selected:
+            install_agent_kit(home)
         if system == 'Linux' and 'kitty' in selected:
             install_linux_font(home)
     for module in selected:

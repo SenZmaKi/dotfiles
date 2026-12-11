@@ -41,7 +41,8 @@ class ManifestTests(unittest.TestCase):
             base = ROOT / 'modules' / name / 'home'
             self.assertTrue(base.is_dir())
             for path in base.rglob('*'):
-                if not path.is_file():
+                # chezmoi's own control files (.chezmoiignore and friends) are never applied.
+                if not path.is_file() or path.name.startswith('.chezmoi'):
                     continue
                 target = '/'.join(part.removeprefix('private_').removeprefix('symlink_').replace('dot_', '.', 1)
                                   for part in path.relative_to(base).parts)
@@ -73,7 +74,7 @@ class ManifestTests(unittest.TestCase):
                         self.assertLess(result.index(dependency), result.index(name))
 
 
-    def test_all_128_module_subsets_on_both_platforms(self):
+    def test_all_module_subsets_on_both_platforms(self):
         names = list(setup.MODULES)
         with contextlib.redirect_stdout(io.StringIO()):
             for system in ('Linux', 'Darwin'):

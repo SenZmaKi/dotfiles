@@ -56,13 +56,27 @@ This is an environment installer, not a disk backup.
 | `monitoring` | btop and its settings |
 | `kitty` | kitty, FiraCode Nerd Font and terminal settings |
 | `macos` | Karabiner configuration and application, Raycast application |
+| `agents` | [agent-kit](https://github.com/SenZmaKi/agent-kit) (private): skills, global agent instructions and the guard hook for Claude Code and Codex; gitleaks; includes `git` |
 
-`terminal` selects shell, tmux, nvim, git, monitoring. `workstation` adds kitty and
+`terminal` selects shell, tmux, nvim, git, monitoring, agents. `workstation` adds kitty and
 macos. macos is skipped on Linux. Dependencies are deduplicated. `--modules` and
 `--profile` replace the saved selection, rather than adding to it. Later commands
 reuse the selection saved in `~/.local/state/dotfiles/selection.json`.
 Deselecting a module leaves its existing files/packages intact; removal is manual.
 Mise, SDKs, databases, AI CLIs, and deployment tools are deliberately outside scope.
+
+### Agent kit
+
+`install` clones the private agent-kit to `~/Dev/agent-kit` (override with
+`DOTFILES_AGENT_KIT_DIR`) with `gh`, then runs its `install.sh`, which links its skills
+into `~/.claude` and `~/.codex`, links `~/.codex/AGENTS.md`, and adds the guard hook to
+`~/.claude/settings.json`. On a fresh machine `gh` isn't signed in yet, so the first
+install skips it with a note: run `gh auth login`, then `./setup install` again. An
+existing checkout is never pulled or reset; update it with `git pull` inside it. When
+`~/.agents/skills` is absent, the third-party skills are restored with `npx` (Node comes
+from the `nvim` module). agent-kit backs up anything it replaces to
+`~/.agent-kit-backup/`, so these paths are not dotfiles backup roots. `apply` and
+`update` don't run it.
 
 On a Linux desktop, apt installs kitty, xdg-utils, wl-clipboard and xclip when
 DISPLAY or WAYLAND_DISPLAY is set. On a headless system, select `terminal` or
@@ -196,7 +210,7 @@ The saved cloud-context theme comes from
 ## Comprehensive regression suite
 
 The [test matrix and recorded results](docs/testing.md) describe each evidence layer.
-The suite includes real chezmoi application/recovery, all 128 module selections on
+The suite includes real chezmoi application/recovery, every module selection on
 both platforms, real local Git clones/updates, real Zsh and isolated tmux sessions.
 Package-manager commands and clipboard/desktop helpers use controlled fixtures.
 

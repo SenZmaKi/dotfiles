@@ -112,6 +112,22 @@
       "roots": [
         ".config/karabiner/karabiner.json"
       ]
+    },
+    "agents": {
+      "dependencies": [
+        "git"
+      ],
+      "packages": [
+        "gitleaks"
+      ],
+      "commands": [
+        "gitleaks"
+      ],
+      "kit": {
+        "repo": "SenZmaKi/agent-kit",
+        "path": "Dev/agent-kit"
+      },
+      "roots": []
     }
   },
   "profiles": {
@@ -120,7 +136,8 @@
       "tmux",
       "nvim",
       "git",
-      "monitoring"
+      "monitoring",
+      "agents"
     ],
     "workstation": [
       "shell",
@@ -129,7 +146,8 @@
       "git",
       "monitoring",
       "kitty",
-      "macos"
+      "macos",
+      "agents"
     ]
   }
 }

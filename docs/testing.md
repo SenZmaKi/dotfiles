@@ -30,7 +30,7 @@ remain distinct integration checks. Record actual results below after running.
 | --- | --- |
 | Native macOS, Python 3.14, real chezmoi/Zsh/tmux/Git | **108 passed**, no skips |
 | Ubuntu 24.04 ARM64 container, Python 3.12, real chezmoi/Zsh/tmux/Git | **108 passed**, no skips |
-| Selection/dependency matrix | All 128 subsets on macOS and Linux (256 cases inside one test) |
+| Selection/dependency matrix | All 256 module subsets on macOS and Linux (512 cases inside one test) |
 | macOS `setup.py` coverage including Python subprocesses | **338/338 statements, 186/186 branches (100%)** |
 | ShellCheck | Passed for setup and bootstrap |
 | Zsh syntax | Passed for shell startup files and tmux helper |
