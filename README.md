@@ -2,7 +2,7 @@
 
 A modular terminal and desktop environment for macOS and Ubuntu/Debian Linux.
 Git stores configuration and dependency manifests. Homebrew installs CLI packages,
-macOS casks install desktop tools, and chezmoi applies each selected module's files.
+casks install desktop tools and cross-platform CLIs, and chezmoi applies each selected module's files.
 Python's standard library coordinates selection, backups, and diagnostics.
 
 ## New machine
@@ -56,27 +56,35 @@ This is an environment installer, not a disk backup.
 | `monitoring` | btop and its settings |
 | `kitty` | kitty, FiraCode Nerd Font and terminal settings |
 | `macos` | Karabiner configuration and application, Raycast application |
-| `agents` | [agent-kit](https://github.com/SenZmaKi/agent-kit) (private): skills, global agent instructions and the guard hook for Claude Code and Codex; gitleaks; includes `git` |
+| `agents` | Claude Code, Codex, Vercel CLI, Resend CLI, Google Cloud CLI, Node/npm/npx, Python and gitleaks; [agent-kit](https://github.com/SenZmaKi/agent-kit) (private) skills, portable settings, global instructions and guard hook; includes `git` |
 
 `terminal` selects shell, tmux, nvim, git, monitoring, agents. `workstation` adds kitty and
 macos. macos is skipped on Linux. Dependencies are deduplicated. `--modules` and
 `--profile` replace the saved selection, rather than adding to it. Later commands
 reuse the selection saved in `~/.local/state/dotfiles/selection.json`.
 Deselecting a module leaves its existing files/packages intact; removal is manual.
-Mise, SDKs, databases, AI CLIs, and deployment tools are deliberately outside scope.
+Mise, databases, other SDKs and tools beyond the selected modules remain separate.
 
 ### Agent kit
 
 `install` clones the private agent-kit to `~/Dev/agent-kit` (override with
 `DOTFILES_AGENT_KIT_DIR`) with `gh`, then runs its `install.sh`, which links its skills
-into `~/.claude` and `~/.codex`, links `~/.codex/AGENTS.md`, and adds the guard hook to
+into `~/.claude` and `~/.codex`, links `~/.codex/AGENTS.md`, merges portable Codex/Claude
+settings while preserving existing values and credentials, and adds the guard hook to
 `~/.claude/settings.json`. On a fresh machine `gh` isn't signed in yet, so the first
 install skips it with a note: run `gh auth login`, then `./setup install` again. An
 existing checkout is never pulled or reset; update it with `git pull` inside it. When
-`~/.agents/skills` is absent, the third-party skills are restored with `npx` (Node comes
-from the `nvim` module). agent-kit backs up anything it replaces to
+`~/.agents/skills` is absent, the third-party skills are restored with `npx`. The agents
+module includes Node and Python, so it works independently of Neovim. agent-kit backs
+up anything it replaces to
 `~/.agent-kit-backup/`, so these paths are not dotfiles backup roots. `apply` and
 `update` don't run it.
+
+CLI packages install on macOS and Linux through Homebrew, including the cross-platform
+`cli_casks` entries in `modules.json`; desktop casks remain macOS-only. Use a current
+Homebrew release with Linux cask support. Installation uses `--no-upgrade`. Basecamp
+and the AgencyOS workflows are excluded. Log in separately with `claude`, `codex login`,
+`vercel login`, `resend login` and `gcloud init`; authentication is never imported.
 
 On a Linux desktop, apt installs kitty, xdg-utils, wl-clipboard and xclip when
 DISPLAY or WAYLAND_DISPLAY is set. On a headless system, select `terminal` or

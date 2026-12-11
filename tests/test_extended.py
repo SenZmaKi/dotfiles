@@ -90,7 +90,9 @@ class ManifestTests(unittest.TestCase):
                         self.assertEqual(len(formulae), len(set(formulae)))
                         self.assertEqual(len(casks), len(set(casks)))
                         if system == 'Linux':
-                            self.assertEqual(casks, [])
+                            expected = list(dict.fromkeys(p for name in selected
+                                            for p in setup.MODULES[name].get('cli_casks', [])))
+                            self.assertEqual(casks, expected)
 
     def test_cycle_reports_actionable_error(self):
         with patch.dict(setup.MODULES, {'a': {'dependencies': ['b']}, 'b': {'dependencies': ['a']}}):
@@ -244,6 +246,27 @@ class PackageTests(unittest.TestCase):
         calls = self.capture_install(['shell', 'kitty'], 'Linux')
         self.assertNotIn('cask', self.brewfile)
         self.assertEqual(len(calls), 1)
+
+    def test_agents_install_cli_casks_on_both_platforms_without_desktop_tools(self):
+        for system in ('Darwin', 'Linux'):
+            with self.subTest(system=system):
+                selected = setup.select(['agents'], system)
+                calls = self.capture_install(selected, system)
+                self.assertEqual(calls[0][:4], ['brew', 'bundle', 'install', '--no-upgrade'])
+                self.assertEqual(len(calls), 1)
+                for name in ('claude-code', 'codex', 'vercel', 'gcloud-cli'):
+                    self.assertIn('cask ' + json.dumps(name), self.brewfile)
+                for name in ('node', 'python', 'gitleaks', 'resend/cli/resend', 'gh'):
+                    self.assertIn('brew ' + json.dumps(name), self.brewfile)
+                self.assertNotIn('basecamp', self.brewfile)
+                self.assertNotIn('neovim', self.brewfile)
+                self.assertNotIn('cask "kitty"', self.brewfile)
+
+    def test_linux_cli_and_desktop_casks_stay_separate(self):
+        formulae, casks = setup.package_plan(setup.select(['agents', 'kitty'], 'Linux'), 'Linux')
+        self.assertIn('codex', casks)
+        self.assertNotIn('kitty', casks)
+        self.assertNotIn('font-fira-code-nerd-font', casks)
 
     def test_linux_wayland_desktop_packages(self):
         calls = self.capture_install(['shell', 'kitty'], 'Linux', {'WAYLAND_DISPLAY': 'wayland-0'})

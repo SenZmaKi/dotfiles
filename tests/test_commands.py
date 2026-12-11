@@ -123,6 +123,21 @@ class CommandTests(TemporaryHome):
         self.assertIn('Missing casks: kitty, font-fira-code-nerd-font', output.getvalue())
         self.assertEqual(list(self.home.iterdir()), [])
 
+    def test_linux_preview_reports_cli_casks_and_recognizes_tapped_formula(self):
+        def installed(args, **kwargs):
+            if '--formula' in args:
+                return 'chezmoi\ngit\ngh\ngit-delta\ngitleaks\nnode\npython\nresend\n'
+            return 'claude-code\ncodex\nvercel\ngcloud-cli\n'
+        with patch.object(setup.platform, 'system', return_value='Linux'), \
+                patch.object(setup.shutil, 'which', side_effect=lambda name: '/mock/brew' if name == 'brew' else None), \
+                patch.object(setup.subprocess, 'check_output', side_effect=installed), \
+                contextlib.redirect_stdout(io.StringIO()) as output:
+            self.call_main('preview', '--modules', 'agents')
+        self.assertIn('Homebrew casks: claude-code, codex, vercel, gcloud-cli', output.getvalue())
+        self.assertIn('Missing formulae: (none)', output.getvalue())
+        self.assertIn('Missing casks: (none)', output.getvalue())
+        self.assertEqual(list(self.home.iterdir()), [])
+
 
 @unittest.skipUnless(shutil.which('chezmoi'), 'requires chezmoi')
 class UpdateTests(TemporaryHome):

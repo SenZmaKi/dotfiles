@@ -118,10 +118,28 @@
         "git"
       ],
       "packages": [
-        "gitleaks"
+        "gitleaks",
+        "node",
+        "python",
+        "resend/cli/resend"
+      ],
+      "cli_casks": [
+        "claude-code",
+        "codex",
+        "vercel",
+        "gcloud-cli"
       ],
       "commands": [
-        "gitleaks"
+        "gitleaks",
+        "node",
+        "npm",
+        "npx",
+        "python3",
+        "claude",
+        "codex",
+        "vercel",
+        "resend",
+        "gcloud"
       ],
       "kit": {
         "repo": "SenZmaKi/agent-kit",

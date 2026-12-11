@@ -92,13 +92,15 @@ def package_plan(selected, system):
     casks = []
     for module in selected:
         formulae += MODULES[module].get('packages', [])
-        casks += MODULES[module].get('casks', [])
+        # Desktop casks remain macOS-only; these CLI casks also ship Linux builds.
+        if system == 'Darwin':
+            casks += MODULES[module].get('casks', [])
+        casks += MODULES[module].get('cli_casks', [])
     if system == 'Linux':
         if 'kitty' in selected:
             print('Linux desktop: kitty via apt; pinned FiraCode Nerd Font archive via assets.lock.json.')
         if 'shell' in selected:
             print('Linux desktop clipboard: install wl-clipboard (Wayland) or xclip (X11), and xdg-utils.')
-        casks = []
     return list(dict.fromkeys(formulae)), list(dict.fromkeys(casks))
 
 
@@ -286,6 +288,7 @@ def doctor(selected, home, state):
             check(Path('/Applications', app + '.app').exists(), app + ' application')
         print('NOTE grant Karabiner permissions; import Raycast export separately (see README).')
     if 'agents' in selected:
+        print('NOTE authenticate separately: claude; codex login; vercel login; resend login; gcloud init')
         kit = agent_kit_dir(home)
         check((kit / '.git').exists(), 'agent-kit checkout at ' + str(kit))
         instructions = home / '.codex/AGENTS.md'
@@ -329,10 +332,10 @@ def main():
     if args.command == 'preview':
         formulae, casks = package_plan(selected, system)
         print('Homebrew formulae:', ', '.join(formulae))
-        print('macOS casks:', ', '.join(casks) or '(none)')
+        print('Homebrew casks:', ', '.join(casks) or '(none)')
         if shutil.which('brew'):
             installed = set(subprocess.check_output(['brew', 'list', '--formula', '-1'], text=True).splitlines())
-            print('Missing formulae:', ', '.join(p for p in formulae if p not in installed) or '(none)')
+            print('Missing formulae:', ', '.join(p for p in formulae if p.rsplit('/', 1)[-1] not in installed) or '(none)')
             if casks:
                 installed_casks = set(subprocess.check_output(['brew', 'list', '--cask', '-1'], text=True).splitlines())
                 print('Missing casks:', ', '.join(p for p in casks if p not in installed_casks) or '(none)')
